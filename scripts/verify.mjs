@@ -13,9 +13,12 @@ const next16Port = catalog.versions.latest.port
 const next14Url = `http://127.0.0.1:${next14Port}`
 const next16Url = `http://127.0.0.1:${next16Port}`
 
-function startServer(filterName) {
-  const child = spawn('pnpm', ['--filter', filterName, 'start'], {
-    cwd: rootDir,
+function startServer(appDir, port) {
+  const cwd = path.join(rootDir, appDir)
+  const nextBin = path.join(cwd, 'node_modules', '.bin', 'next')
+  const child = spawn(nextBin, ['start', '-p', String(port)], {
+    cwd,
+    detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, NODE_ENV: 'production' },
   })
@@ -25,7 +28,17 @@ function startServer(filterName) {
     stderr += chunk.toString()
   })
 
-  return { child, getStderr: () => stderr }
+  const stop = () => {
+    if (child.pid) {
+      try {
+        process.kill(-child.pid, 'SIGTERM')
+      } catch {
+        child.kill('SIGTERM')
+      }
+    }
+  }
+
+  return { child, stop, getStderr: () => stderr }
 }
 
 async function waitForServer(baseUrl, label, timeoutMs = 20000) {
@@ -66,8 +79,8 @@ function assert(condition, message) {
   }
 }
 
-const server14 = startServer('next-14-demo')
-const server16 = startServer('next-16-demo')
+const server14 = startServer(catalog.versions.baseline.appDir, next14Port)
+const server16 = startServer(catalog.versions.latest.appDir, next16Port)
 
 try {
   await Promise.all([
@@ -189,9 +202,19 @@ try {
       fetch(`${next16Url}/examples/auth-interrupts?role=guest`).then((r) => r.text()),
       fetch(`${next16Url}/examples/auth-interrupts?role=member`).then((r) => r.text()),
     ])
-    assert(unauthHtml.includes('data-auth-boundary="unauthorized"'), 'Next 16 missing unauthorized.tsx boundary')
-    assert(forbidHtml.includes('data-auth-boundary="forbidden"'), 'Next 16 missing forbidden.tsx boundary')
-    return '401/403 API codes and unauthorized.tsx / forbidden.tsx boundaries verified'
+    assert(
+      unauthHtml.includes('NEXT_HTTP_ERROR_FALLBACK;401') &&
+        unauthHtml.includes('Authentication Required') &&
+        unauthHtml.includes('noindex'),
+      'Next 16 missing unauthorized.tsx streamed boundary or noindex'
+    )
+    assert(
+      forbidHtml.includes('NEXT_HTTP_ERROR_FALLBACK;403') &&
+        forbidHtml.includes('Insufficient Permissions') &&
+        forbidHtml.includes('noindex'),
+      'Next 16 missing forbidden.tsx streamed boundary or noindex'
+    )
+    return '401/403 API codes and streamed unauthorized.tsx / forbidden.tsx boundaries with noindex verified'
   })
 
   await check('Static navigation guide returns HTTP 200 on both apps', async () => {
@@ -204,8 +227,8 @@ try {
     return 'both static guides returned 200'
   })
 } finally {
-  server14.child.kill('SIGTERM')
-  server16.child.kill('SIGTERM')
+  server14.stop()
+  server16.stop()
 }
 
 let failures = 0
