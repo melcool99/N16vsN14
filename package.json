@@ -1,0 +1,18 @@
+{
+  "name": "nextjs-14-vs-16-5",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Side-by-side runnable comparison of Next.js 14.2.35 and Next.js 16.5.0 covering major changes, features, use cases, and gotchas.",
+  "scripts": {
+    "dev:14": "pnpm --filter next-14-demo dev",
+    "dev:16": "pnpm --filter next-16-demo dev",
+    "build": "pnpm --filter next-14-demo build && pnpm --filter next-16-demo build",
+    "build:14": "pnpm --filter next-14-demo build",
+    "build:16": "pnpm --filter next-16-demo build",
+    "typecheck": "pnpm --filter next-14-demo typecheck && pnpm --filter next-16-demo typecheck",
+    "verify": "node scripts/verify.mjs"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

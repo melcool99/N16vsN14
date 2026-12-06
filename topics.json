@@ -1,0 +1,99 @@
+{
+  "versions": {
+    "baseline": {
+      "label": "Next.js 14 (latest 14.x)",
+      "next": "14.2.35",
+      "react": "18.3.1",
+      "nodeMin": "18.17.0",
+      "port": 3014,
+      "appDir": "apps/next-14"
+    },
+    "latest": {
+      "label": "Next.js 16.5 (latest stable)",
+      "next": "16.5.0",
+      "react": "19.3.1",
+      "nodeMin": "20.9.0",
+      "port": 3016,
+      "appDir": "apps/next-16"
+    }
+  },
+  "topics": [
+    {
+      "id": "async-request-apis",
+      "title": "Async request APIs",
+      "category": "breaking-change",
+      "introducedIn": "15.0 (strict in 16.0)",
+      "route": "/examples/async-request-apis/demo-item?view=detailed",
+      "next14Summary": "Synchronous params, searchParams, cookies(), headers(), and draftMode().",
+      "next16Summary": "All request APIs return Promises and must be awaited; PageProps and LayoutProps helpers type them; under Cache Components they run inside Suspense."
+    },
+    {
+      "id": "caching-and-use-cache",
+      "title": "Opt-in caching, use cache, updateTag, and refresh",
+      "category": "caching",
+      "introducedIn": "15.0 to 16.5",
+      "route": "/examples/caching",
+      "apiRoute": "/api/time",
+      "next14Summary": "GET Route Handlers and fetch() cache by default; pages rely on route-level revalidate, unstable_cache, and single-arg revalidateTag.",
+      "next16Summary": "GET Route Handlers and fetch() are uncached by default; cacheComponents enables 'use cache', cacheLife, cacheTag, Server Action updateTag and refresh, and two-arg revalidateTag."
+    },
+    {
+      "id": "proxy-vs-middleware",
+      "title": "proxy.ts replacing middleware.ts",
+      "category": "routing-and-network",
+      "introducedIn": "16.0",
+      "route": "/examples/proxy-vs-middleware",
+      "redirectRoute": "/legacy-redirect",
+      "next14Summary": "middleware.ts exports middleware(request) and runs on the Edge runtime.",
+      "next16Summary": "proxy.ts exports proxy(request) and runs strictly on the Node.js runtime; edge runtime is not supported in proxy.ts."
+    },
+    {
+      "id": "forms-and-actions",
+      "title": "next/form and React 19 useActionState",
+      "category": "server-apis",
+      "introducedIn": "15.0",
+      "route": "/examples/forms",
+      "next14Summary": "Standard HTML <form> triggers a full document reload on GET search; mutations use React 18 useFormState from react-dom plus separate useFormStatus.",
+      "next16Summary": "<Form> from next/form prefetches and performs client-side GET navigation; mutations use React 19 useActionState from react with built-in pending state."
+    },
+    {
+      "id": "after-and-connection",
+      "title": "after() and connection()",
+      "category": "server-apis",
+      "introducedIn": "15.0 to 15.1",
+      "route": "/examples/after-and-connection",
+      "apiRoute": "/api/after-demo",
+      "next14Summary": "Dynamic opt-in uses unstable_noStore(); no built-in post-response hook exists for non-blocking logging.",
+      "next16Summary": "connection() replaces unstable_noStore() and pairs with Suspense; after() schedules non-blocking work after the response finishes."
+    },
+    {
+      "id": "auth-interrupts",
+      "title": "unauthorized() and forbidden() auth interrupts",
+      "category": "server-apis",
+      "introducedIn": "15.1 (experimental)",
+      "route": "/examples/auth-interrupts?role=admin",
+      "apiRoute": "/api/auth-check?role=admin",
+      "next14Summary": "No built-in 401 or 403 render interrupts; apps manually redirect or render inline 200 error components.",
+      "next16Summary": "experimental.authInterrupts unlocks unauthorized() and forbidden() with unauthorized.tsx and forbidden.tsx boundaries, noindex metadata, and 401 or 403 status codes before streaming starts."
+    },
+    {
+      "id": "static-shell-and-navigation",
+      "title": "ensureStatic, partial prefetching, and useLinkStatus",
+      "category": "routing-and-network",
+      "introducedIn": "15.3 to 16.5",
+      "route": "/examples/navigation",
+      "staticSubroute": "/examples/navigation/static-guide",
+      "next14Summary": "Route-wide dynamic = 'force-static'; boolean Link prefetch; no per-link pending state hook.",
+      "next16Summary": "partialPrefetching and export const ensureStatic = 'navigation' guard static shells at build time; Link supports prefetch='navigation' and useLinkStatus() exposes pending state."
+    },
+    {
+      "id": "config-compiler-and-tooling",
+      "title": "next.config.ts, Turbopack default, React Compiler, and tooling",
+      "category": "dx-and-tooling",
+      "introducedIn": "15.0 to 16.5",
+      "route": "/examples/tooling",
+      "next14Summary": "next.config.mjs, Webpack default bundler, manual memoization, next lint command, and permissive next/image defaults.",
+      "next16Summary": "Native next.config.ts, Turbopack default for dev and build with --analyze, stable top-level reactCompiler and typedRoutes, AGENTS.md with bundled docs, stricter next/image defaults, and removal of next lint."
+    }
+  ]
+}
