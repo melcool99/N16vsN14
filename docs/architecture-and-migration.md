@@ -36,7 +36,7 @@ Each example below pairs the Next.js `14.2.35` pattern in `apps/next-14` with th
 
 ### Async request APIs
 
-Next.js `14.2.35` reads `params`, `searchParams`, `cookies()`, `headers()`, and `draftMode()` synchronously (`apps/next-14/app/examples/async-request-apis/[slug]/page.tsx`).
+Next.js `14.2.35` reads `params`, `searchParams`, `cookies()`, `headers()`, and `draftMode()` synchronously (`14.2.35 baseline pattern`).
 
 ```tsx
 import { cookies, draftMode, headers } from 'next/headers';
@@ -66,7 +66,7 @@ export default function AsyncRequestDemoPage({
 }
 ```
 
-Next.js `16.5.0` awaits every request API, uses the global `PageProps` helper, and wraps request-time rendering in `<Suspense>` under `cacheComponents: true` (`apps/next-16/app/examples/async-request-apis/[slug]/page.tsx`).
+Next.js `16.5.0` awaits every request API, uses the global `PageProps` helper, and wraps request-time rendering in `<Suspense>` under `cacheComponents: true` (`app/examples/async-request-apis/[slug]/page.tsx`).
 
 ```tsx
 import { Suspense } from 'react';
@@ -114,7 +114,7 @@ export default function AsyncRequestDemoPage(
 
 ### Opt-in caching, `'use cache'`, `updateTag()`, and `refresh()`
 
-Next.js `14.2.35` relies on route-level `revalidate`, `unstable_cache`, and single-argument `revalidateTag(tag)` (`apps/next-14/app/examples/caching/page.tsx`).
+Next.js `14.2.35` relies on route-level `revalidate`, `unstable_cache`, and single-argument `revalidateTag(tag)` (`14.2.35 baseline pattern`).
 
 ```tsx
 import { revalidateTag, unstable_cache } from 'next/cache';
@@ -135,7 +135,7 @@ async function invalidateCatalog() {
 }
 ```
 
-Next.js `16.5.0` enables `cacheComponents: true` in `next.config.ts` and declares caching explicitly with `'use cache'`, `cacheLife()`, `cacheTag()`, `updateTag()`, `refresh()`, and two-argument `revalidateTag(tag, profile)` (`apps/next-16/app/examples/caching/page.tsx`).
+Next.js `16.5.0` enables `cacheComponents: true` in `next.config.ts` and declares caching explicitly with `'use cache'`, `cacheLife()`, `cacheTag()`, `updateTag()`, `refresh()`, and two-argument `revalidateTag(tag, profile)` (`app/examples/caching/page.tsx`).
 
 ```tsx
 import { cacheLife, cacheTag, refresh, revalidateTag, updateTag } from 'next/cache';
@@ -168,7 +168,7 @@ async function refreshUncachedOnly() {
 
 ### `middleware.ts` replaced by `proxy.ts`
 
-Next.js `14.2.35` defines `apps/next-14/middleware.ts` on the Edge runtime.
+Next.js `14.2.35` defines `14.2.35 baseline pattern` on the Edge runtime.
 
 ```ts
 import { NextResponse } from 'next/server';
@@ -189,7 +189,7 @@ export const config = {
 };
 ```
 
-Next.js `16.5.0` defines `apps/next-16/proxy.ts` on the Node.js runtime.
+Next.js `16.5.0` defines `proxy.ts` on the Node.js runtime.
 
 ```ts
 import { NextResponse } from 'next/server';
@@ -212,7 +212,7 @@ export const config = {
 
 ### Forms, `useActionState`, `after()`, and `connection()`
 
-Next.js `14.2.35` uses `useFormState` from `react-dom` for mutations and `unstable_noStore()` for dynamic opt-in (`apps/next-14/app/examples/forms/page.tsx` and `apps/next-14/app/examples/after-and-connection/page.tsx`).
+Next.js `14.2.35` uses `useFormState` from `react-dom` for mutations and `unstable_noStore()` for dynamic opt-in (`14.2.35 baseline pattern` and `14.2.35 baseline pattern`).
 
 ```tsx
 'use client';
@@ -236,7 +236,7 @@ export function LegacyForm({ action }: { action: (prev: string, fd: FormData) =>
 }
 ```
 
-Next.js `16.5.0` uses `<Form>` from `next/form` for client-side GET search, `useActionState` from `react` with built-in `isPending`, `connection()` inside `<Suspense>`, and `after()` for non-blocking post-response work (`apps/next-16/app/examples/forms/page.tsx` and `apps/next-16/app/api/after-demo/route.ts`).
+Next.js `16.5.0` uses `<Form>` from `next/form` for client-side GET search, `useActionState` from `react` with built-in `isPending`, `connection()` inside `<Suspense>`, and `after()` for non-blocking post-response work (`app/examples/forms/page.tsx` and `app/api/after-demo/route.ts`).
 
 ```tsx
 'use client';
@@ -286,7 +286,7 @@ export async function GET() {
 
 ### Static shell enforcement and `next.config.ts`
 
-Next.js `14.2.35` configures JavaScript modules in `apps/next-14/next.config.mjs` and relies on route-wide `export const dynamic = 'force-static'`.
+Next.js `14.2.35` configures JavaScript modules in `14.2.35 baseline pattern` and relies on route-wide `export const dynamic = 'force-static'`.
 
 ```js
 /** @type {import('next').NextConfig} */
@@ -295,7 +295,7 @@ const nextConfig = {};
 export default nextConfig;
 ```
 
-Next.js `16.5.0` uses native TypeScript in `apps/next-16/next.config.ts` with top-level `cacheComponents`, `reactCompiler`, `typedRoutes`, `partialPrefetching`, and `experimental.authInterrupts`.
+Next.js `16.5.0` uses native TypeScript in `next.config.ts` with top-level `cacheComponents`, `reactCompiler`, `typedRoutes`, `partialPrefetching`, and `experimental.authInterrupts`.
 
 ```ts
 import type { NextConfig } from 'next';
@@ -313,7 +313,7 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 ```
 
-A route that must stay static at navigation time exports `ensureStatic` (`apps/next-16/app/examples/navigation/static-guide/page.tsx`).
+A route that must stay static at navigation time exports `ensureStatic` (`app/examples/navigation/static-guide/page.tsx`).
 
 ```tsx
 export const ensureStatic = 'navigation';

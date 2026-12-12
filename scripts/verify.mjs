@@ -8,16 +8,13 @@ const catalog = JSON.parse(
   await readFile(path.join(rootDir, 'topics.json'), 'utf8')
 )
 
-const next14Port = catalog.versions.baseline.port
-const next16Port = catalog.versions.latest.port
-const next14Url = `http://127.0.0.1:${next14Port}`
-const next16Url = `http://127.0.0.1:${next16Port}`
+const port = catalog.versions.latest.port ?? 3000
+const baseUrl = `http://127.0.0.1:${port}`
 
-function startServer(appDir, port) {
-  const cwd = path.join(rootDir, appDir)
-  const nextBin = path.join(cwd, 'node_modules', '.bin', 'next')
+function startServer() {
+  const nextBin = path.join(rootDir, 'node_modules', '.bin', 'next')
   const child = spawn(nextBin, ['start', '-p', String(port)], {
-    cwd,
+    cwd: rootDir,
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, NODE_ENV: 'production' },
@@ -38,10 +35,10 @@ function startServer(appDir, port) {
     }
   }
 
-  return { child, stop, getStderr: () => stderr }
+  return { stop, getStderr: () => stderr }
 }
 
-async function waitForServer(baseUrl, label, timeoutMs = 20000) {
+async function waitForServer(timeoutMs = 20000) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
     try {
@@ -50,12 +47,12 @@ async function waitForServer(baseUrl, label, timeoutMs = 20000) {
         return
       }
     } catch {
-      await new Promise((resolve) => setTimeout(resolve, 250))
+      await new Promise((resolve) => setTimeout(resolve, 200))
       continue
     }
-    await new Promise((resolve) => setTimeout(resolve, 250))
+    await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  throw new Error(`${label} did not become ready at ${baseUrl} within ${timeoutMs}ms`)
+  throw new Error(`Next.js 16.5.0 did not start at ${baseUrl} within ${timeoutMs}ms`)
 }
 
 const results = []
@@ -79,171 +76,131 @@ function assert(condition, message) {
   }
 }
 
-const server14 = startServer(catalog.versions.baseline.appDir, next14Port)
-const server16 = startServer(catalog.versions.latest.appDir, next16Port)
+const server = startServer()
 
 try {
-  await Promise.all([
-    waitForServer(next14Url, 'Next.js 14.2.35'),
-    waitForServer(next16Url, 'Next.js 16.5.0'),
-  ])
+  await waitForServer()
 
-  await check('Index pages render all 8 topics from topics.json', async () => {
-    const [html14, html16] = await Promise.all([
-      fetch(next14Url).then((r) => {
-        assert(r.status === 200, `Next 14 / returned ${r.status}`)
-        return r.text()
-      }),
-      fetch(next16Url).then((r) => {
-        assert(r.status === 200, `Next 16 / returned ${r.status}`)
-        return r.text()
-      }),
-    ])
+  await check('Visual overview renders all 8 labs from topics.json', async () => {
+    const res = await fetch(baseUrl)
+    assert(res.status === 200, `/ returned ${res.status}`)
+    const html = await res.text()
     for (const topic of catalog.topics) {
-      assert(html14.includes(topic.title), `Next 14 / missing topic title "${topic.title}"`)
-      assert(html16.includes(topic.title), `Next 16 / missing topic title "${topic.title}"`)
+      assert(html.includes(topic.title), `/ missing topic title "${topic.title}"`)
     }
-    return `verified ${catalog.topics.length} topics on both apps`
+    return `verified ${catalog.topics.length} visual labs`
   })
 
-  await check('All 8 paired topic routes return HTTP 200 on both apps', async () => {
+  await check('All 8 interactive lab routes return HTTP 200 with flow and diff UI', async () => {
     for (const topic of catalog.topics) {
-      const [res14, res16] = await Promise.all([
-        fetch(`${next14Url}${topic.route}`),
-        fetch(`${next16Url}${topic.route}`),
-      ])
-      assert(res14.status === 200, `Next 14 ${topic.route} returned ${res14.status}`)
-      assert(res16.status === 200, `Next 16 ${topic.route} returned ${res16.status}`)
+      const res = await fetch(`${baseUrl}${topic.route}`)
+      assert(res.status === 200, `${topic.route} returned ${res.status}`)
+      const html = await res.text()
+      assert(html.includes('Mental model'), `${topic.route} missing FlowCompare`)
+      assert(html.includes('Code comparison'), `${topic.route} missing CodeCompare`)
     }
-    return `16/16 routes returned 200`
+    return '8/8 lab routes rendered cleanly'
   })
 
-  await check('Async request APIs render dynamic params and searchParams', async () => {
-    const route = '/examples/async-request-apis/demo-item?view=detailed'
-    const [html14, html16] = await Promise.all([
-      fetch(`${next14Url}${route}`).then((r) => r.text()),
-      fetch(`${next16Url}${route}`).then((r) => r.text()),
-    ])
-    assert(html14.includes('demo-item') && html14.includes('detailed'), 'Next 14 missing param/query values')
-    assert(html14.includes('data-next-version="14.2.35"'), 'Next 14 missing version marker')
-    assert(html16.includes('demo-item') && html16.includes('detailed'), 'Next 16 missing param/query values')
-    assert(html16.includes('data-next-version="16.5.0"'), 'Next 16 missing version marker')
-    return 'params and searchParams matched on both versions'
-  })
-
-  await check('GET /api/time default caching flipped from cached (14) to uncached (16.5)', async () => {
-    const first14 = await fetch(`${next14Url}/api/time`).then((r) => r.json())
-    await new Promise((resolve) => setTimeout(resolve, 40))
-    const second14 = await fetch(`${next14Url}/api/time`).then((r) => r.json())
-    assert(
-      first14.nonce === second14.nonce && first14.generatedAt === second14.generatedAt,
-      `Expected Next 14 /api/time to stay cached, got ${first14.nonce} vs ${second14.nonce}`
+  await check('Async request APIs resolve dynamic params and searchParams', async () => {
+    const html = await fetch(`${baseUrl}/examples/async-request-apis/demo-item?view=detailed`).then(
+      (r) => r.text()
     )
+    assert(html.includes('demo-item') && html.includes('detailed'), 'Missing param/query values')
+    assert(html.includes('data-next-version="16.5.0"'), 'Missing version marker')
+    return 'params and searchParams resolved'
+  })
 
-    const first16 = await fetch(`${next16Url}/api/time`).then((r) => r.json())
+  await check('GET /api/time is uncached by default in Next.js 16.5.0', async () => {
+    const first = await fetch(`${baseUrl}/api/time`).then((r) => r.json())
     await new Promise((resolve) => setTimeout(resolve, 40))
-    const second16 = await fetch(`${next16Url}/api/time`).then((r) => r.json())
-    assert(
-      first16.nonce !== second16.nonce,
-      `Expected Next 16 /api/time to be uncached by default, got same nonce ${first16.nonce}`
-    )
-    return `14.2.35 cached nonce=${first14.nonce}; 16.5.0 fresh nonces=${first16.nonce} -> ${second16.nonce}`
+    const second = await fetch(`${baseUrl}/api/time`).then((r) => r.json())
+    assert(first.nonce !== second.nonce, `Expected fresh nonces, got ${first.nonce}`)
+    return `fresh nonces ${first.nonce} -> ${second.nonce}`
   })
 
-  await check('middleware.ts (14) vs proxy.ts (16.5) headers and redirect', async () => {
-    const [res14, res16, redir14, redir16] = await Promise.all([
-      fetch(`${next14Url}/examples/proxy-vs-middleware`),
-      fetch(`${next16Url}/examples/proxy-vs-middleware`),
-      fetch(`${next14Url}/legacy-redirect`, { redirect: 'manual' }),
-      fetch(`${next16Url}/legacy-redirect`, { redirect: 'manual' }),
+  await check('proxy.ts injects Node.js headers and handles /legacy-redirect', async () => {
+    const [pageRes, redirectRes] = await Promise.all([
+      fetch(`${baseUrl}/examples/proxy-vs-middleware`),
+      fetch(`${baseUrl}/legacy-redirect`, { redirect: 'manual' }),
     ])
-    assert(res14.headers.get('x-handled-by') === 'next14-middleware', `Unexpected Next 14 header: ${res14.headers.get('x-handled-by')}`)
-    assert(res14.headers.get('x-runtime-model') === 'edge-only', `Unexpected Next 14 runtime header: ${res14.headers.get('x-runtime-model')}`)
-    assert(res16.headers.get('x-handled-by') === 'next16-proxy', `Unexpected Next 16 header: ${res16.headers.get('x-handled-by')}`)
-    assert(res16.headers.get('x-runtime-model') === 'nodejs-only', `Unexpected Next 16 runtime header: ${res16.headers.get('x-runtime-model')}`)
-    assert(redir14.status === 307 && (redir14.headers.get('location') ?? '').includes('/examples/proxy-vs-middleware?from=legacy'), `Next 14 redirect failed: ${redir14.status}`)
-    assert(redir16.status === 307 && (redir16.headers.get('location') ?? '').includes('/examples/proxy-vs-middleware?from=legacy'), `Next 16 redirect failed: ${redir16.status}`)
-    return 'headers and 307 redirects verified on both apps'
+    assert(
+      pageRes.headers.get('x-handled-by') === 'next16-proxy',
+      `Unexpected x-handled-by: ${pageRes.headers.get('x-handled-by')}`
+    )
+    assert(
+      pageRes.headers.get('x-runtime-model') === 'nodejs-only',
+      `Unexpected x-runtime-model: ${pageRes.headers.get('x-runtime-model')}`
+    )
+    assert(
+      redirectRes.status === 307 &&
+        (redirectRes.headers.get('location') ?? '').includes('/examples/proxy-vs-middleware?from=legacy'),
+      `Unexpected redirect: ${redirectRes.status}`
+    )
+    return 'proxy.ts headers and 307 redirect verified'
   })
 
-  await check('after() schedules post-response work in Next 16.5 vs inline blocking in Next 14', async () => {
-    const res14 = await fetch(`${next14Url}/api/after-demo`).then((r) => r.json())
-    assert(res14.mode === 'blocking-inline', `Unexpected Next 14 after-demo mode: ${res14.mode}`)
-
-    const res16 = await fetch(`${next16Url}/api/after-demo`).then((r) => r.json())
-    assert(res16.mode === 'non-blocking-after' && res16.scheduled === true, `Unexpected Next 16 after-demo payload: ${JSON.stringify(res16)}`)
-
+  await check('after() records post-response audit events via /api/after-demo', async () => {
+    const res = await fetch(`${baseUrl}/api/after-demo`).then((r) => r.json())
+    assert(res.mode === 'non-blocking-after' && res.scheduled === true, 'Unexpected payload')
     let events = []
     for (let attempt = 0; attempt < 10; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 60))
-      const logRes = await fetch(`${next16Url}/api/after-demo?read=1`).then((r) => r.json())
+      const logRes = await fetch(`${baseUrl}/api/after-demo?read=1`).then((r) => r.json())
       if (Array.isArray(logRes.events) && logRes.events.length > 0) {
         events = logRes.events
         break
       }
     }
-    assert(events.length > 0, 'Expected after() callback to record an audit event')
-    return `Next 16 after() recorded ${events.length} post-response event(s)`
+    assert(events.length > 0, 'Expected after() callback to record an event')
+    return `${events.length} post-response event(s) recorded`
   })
 
-  await check('Auth interrupts: 401/403 API statuses and Next 16.5 boundary rendering', async () => {
-    const [g14, m14, a14, g16, m16, a16] = await Promise.all([
-      fetch(`${next14Url}/api/auth-check?role=guest`),
-      fetch(`${next14Url}/api/auth-check?role=member`),
-      fetch(`${next14Url}/api/auth-check?role=admin`),
-      fetch(`${next16Url}/api/auth-check?role=guest`),
-      fetch(`${next16Url}/api/auth-check?role=member`),
-      fetch(`${next16Url}/api/auth-check?role=admin`),
+  await check('Auth interrupts return 401/403 API codes and streamed UI boundaries', async () => {
+    const [g, m, a, unauthHtml, forbidHtml] = await Promise.all([
+      fetch(`${baseUrl}/api/auth-check?role=guest`),
+      fetch(`${baseUrl}/api/auth-check?role=member`),
+      fetch(`${baseUrl}/api/auth-check?role=admin`),
+      fetch(`${baseUrl}/examples/auth-interrupts?role=guest`).then((r) => r.text()),
+      fetch(`${baseUrl}/examples/auth-interrupts?role=member`).then((r) => r.text()),
     ])
-    assert(g14.status === 401 && m14.status === 403 && a14.status === 200, `Next 14 /api/auth-check statuses: ${g14.status}/${m14.status}/${a14.status}`)
-    assert(g16.status === 401 && m16.status === 403 && a16.status === 200, `Next 16 /api/auth-check statuses: ${g16.status}/${m16.status}/${a16.status}`)
-
-    const [unauthHtml, forbidHtml] = await Promise.all([
-      fetch(`${next16Url}/examples/auth-interrupts?role=guest`).then((r) => r.text()),
-      fetch(`${next16Url}/examples/auth-interrupts?role=member`).then((r) => r.text()),
-    ])
+    assert(g.status === 401 && m.status === 403 && a.status === 200, `Statuses: ${g.status}/${m.status}/${a.status}`)
     assert(
       unauthHtml.includes('NEXT_HTTP_ERROR_FALLBACK;401') &&
         unauthHtml.includes('Authentication Required') &&
         unauthHtml.includes('noindex'),
-      'Next 16 missing unauthorized.tsx streamed boundary or noindex'
+      'Missing unauthorized.tsx boundary or noindex'
     )
     assert(
       forbidHtml.includes('NEXT_HTTP_ERROR_FALLBACK;403') &&
         forbidHtml.includes('Insufficient Permissions') &&
         forbidHtml.includes('noindex'),
-      'Next 16 missing forbidden.tsx streamed boundary or noindex'
+      'Missing forbidden.tsx boundary or noindex'
     )
-    return '401/403 API codes and streamed unauthorized.tsx / forbidden.tsx boundaries with noindex verified'
+    return '401/403 API statuses and streamed boundaries verified'
   })
 
-  await check('Static navigation guide returns HTTP 200 on both apps', async () => {
-    const [r14, r16] = await Promise.all([
-      fetch(`${next14Url}/examples/navigation/static-guide`),
-      fetch(`${next16Url}/examples/navigation/static-guide`),
-    ])
-    assert(r14.status === 200, `Next 14 static-guide returned ${r14.status}`)
-    assert(r16.status === 200, `Next 16 static-guide returned ${r16.status}`)
-    return 'both static guides returned 200'
+  await check('Static navigation guide with ensureStatic returns HTTP 200', async () => {
+    const res = await fetch(`${baseUrl}/examples/navigation/static-guide`)
+    assert(res.status === 200, `static-guide returned ${res.status}`)
+    const html = await res.text()
+    assert(html.includes('data-ensure-static="navigation"'), 'Missing ensureStatic marker')
+    return 'ensureStatic route verified'
   })
 } finally {
-  server14.stop()
-  server16.stop()
+  server.stop()
 }
 
 let failures = 0
 for (const result of results) {
-  const badge = result.passed ? 'PASS' : 'FAIL'
-  console.log(`[${badge}] ${result.name} (${result.detail})`)
+  console.log(`[${result.passed ? 'PASS' : 'FAIL'}] ${result.name} (${result.detail})`)
   if (!result.passed) {
     failures += 1
   }
 }
 
 if (failures > 0) {
-  const err14 = server14.getStderr().trim()
-  const err16 = server16.getStderr().trim()
-  if (err14) console.error('\nNext 14 stderr:\n', err14)
-  if (err16) console.error('\nNext 16 stderr:\n', err16)
+  const err = server.getStderr().trim()
+  if (err) console.error('\nNext.js stderr:\n', err)
   process.exit(1)
 }

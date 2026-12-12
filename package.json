@@ -1,16 +1,27 @@
 {
   "name": "nextjs-14-vs-16-5",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Side-by-side runnable comparison of Next.js 14.2.35 and Next.js 16.5.0 covering major changes, features, use cases, and gotchas.",
+  "description": "Interactive Next.js 16.5.0 visual learning lab highlighting every major change, feature, use case, and gotcha since Next.js 14.2.35.",
   "scripts": {
-    "dev:14": "pnpm --filter next-14-demo dev",
-    "dev:16": "pnpm --filter next-16-demo dev",
-    "build": "pnpm --filter next-14-demo build && pnpm --filter next-16-demo build",
-    "build:14": "pnpm --filter next-14-demo build",
-    "build:16": "pnpm --filter next-16-demo build",
-    "typecheck": "pnpm --filter next-14-demo typecheck && pnpm --filter next-16-demo typecheck",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "analyze": "next build --analyze",
+    "typecheck": "tsc --noEmit",
     "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "babel-plugin-react-compiler": "latest",
+    "typescript": "^5.8.3"
   },
   "engines": {
     "node": ">=20.9.0"

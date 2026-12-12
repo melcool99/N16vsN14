@@ -10,7 +10,7 @@ This troubleshooting reference catalogs 16 upgrade traps and runtime surprises y
 
 **Fix.** Run `npx @next/codemod@canary next-async-request-api .`, mark affected components `async`, and `await` every request API. Type pages and layouts with `PageProps<'/route'>` and `LayoutProps<'/route'>`.
 
-**Safe pattern.** [`apps/next-16/app/examples/async-request-apis/[slug]/page.tsx`](../apps/next-16/app/examples/async-request-apis/[slug]/page.tsx).
+**Safe pattern.** [`app/examples/async-request-apis/[slug]/page.tsx`](../app/examples/async-request-apis/[slug]/page.tsx).
 
 ## 2. Dynamic reads outside `<Suspense>` break builds under `cacheComponents: true`
 
@@ -20,7 +20,7 @@ This troubleshooting reference catalogs 16 upgrade traps and runtime surprises y
 
 **Fix.** Move the request-time read into a child Server Component and wrap that child in `<Suspense fallback={...}>`.
 
-**Safe pattern.** [`apps/next-16/app/examples/async-request-apis/[slug]/page.tsx`](../apps/next-16/app/examples/async-request-apis/[slug]/page.tsx) and [`apps/next-16/app/examples/after-and-connection/page.tsx`](../apps/next-16/app/examples/after-and-connection/page.tsx).
+**Safe pattern.** [`app/examples/async-request-apis/[slug]/page.tsx`](../app/examples/async-request-apis/[slug]/page.tsx) and [`app/examples/after-and-connection/page.tsx`](../app/examples/after-and-connection/page.tsx).
 
 ## 3. Legacy route segment configs conflict with `cacheComponents: true`
 
@@ -30,7 +30,7 @@ This troubleshooting reference catalogs 16 upgrade traps and runtime surprises y
 
 **Fix.** Delete `export const dynamic`, `export const revalidate`, and `export const fetchCache`. Put `'use cache'` and `cacheLife()` on the cached unit, wrap dynamic reads in `<Suspense>`, and use `ensureStatic` if you need build-time static enforcement.
 
-**Safe pattern.** [`apps/next-16/app/examples/caching/page.tsx`](../apps/next-16/app/examples/caching/page.tsx).
+**Safe pattern.** [`app/examples/caching/page.tsx`](../app/examples/caching/page.tsx).
 
 ## 4. `fetch()` and `GET` Route Handlers stop caching silently
 
@@ -40,7 +40,7 @@ This troubleshooting reference catalogs 16 upgrade traps and runtime surprises y
 
 **Fix.** Add explicit caching where you want shared responses. Use `'use cache'` with `cacheLife()` and `cacheTag()` under Cache Components, or pass `{ cache: 'force-cache' }` to specific `fetch()` calls.
 
-**Safe pattern.** [`apps/next-16/app/api/time/route.ts`](../apps/next-16/app/api/time/route.ts) and [`apps/next-16/app/examples/caching/page.tsx`](../apps/next-16/app/examples/caching/page.tsx).
+**Safe pattern.** [`app/api/time/route.ts`](../app/api/time/route.ts) and [`app/examples/caching/page.tsx`](../app/examples/caching/page.tsx).
 
 ## 5. Single-argument `revalidateTag(tag)` is deprecated and misses read-your-own-writes
 
@@ -50,7 +50,7 @@ This troubleshooting reference catalogs 16 upgrade traps and runtime surprises y
 
 **Fix.** Call `updateTag('catalog')` inside Server Actions when the acting user must see the new value immediately. Call `revalidateTag('catalog', 'max')` for background revalidation in webhooks or Route Handlers, or `revalidateTag('catalog', { expire: 0 })` for immediate expiration outside a Server Action.
 
-**Safe pattern.** [`apps/next-16/app/examples/caching/page.tsx`](../apps/next-16/app/examples/caching/page.tsx).
+**Safe pattern.** [`app/examples/caching/page.tsx`](../app/examples/caching/page.tsx).
 
 ## 6. Calling `updateTag()` or `refresh()` outside Server Actions fails
 
@@ -60,7 +60,7 @@ This troubleshooting reference catalogs 16 upgrade traps and runtime surprises y
 
 **Fix.** Use `revalidateTag(tag, profile)` inside Route Handlers, and keep `updateTag()` and `refresh()` strictly inside `'use server'` functions invoked as Server Actions.
 
-**Safe pattern.** [`apps/next-16/app/examples/caching/page.tsx`](../apps/next-16/app/examples/caching/page.tsx).
+**Safe pattern.** [`app/examples/caching/page.tsx`](../app/examples/caching/page.tsx).
 
 ## 7. `proxy.ts` does not support the Edge runtime
 
@@ -70,7 +70,7 @@ This troubleshooting reference catalogs 16 upgrade traps and runtime surprises y
 
 **Fix.** Remove `runtime = 'edge'` and run `proxy.ts` on Node.js. If your deployment requires the Edge runtime, keep `middleware.ts` instead of migrating to `proxy.ts`, and update `skipMiddlewareUrlNormalize` to `skipProxyUrlNormalize` only when you adopt `proxy.ts`.
 
-**Safe pattern.** [`apps/next-16/proxy.ts`](../apps/next-16/proxy.ts) and [`apps/next-16/app/examples/proxy-vs-middleware/page.tsx`](../apps/next-16/app/examples/proxy-vs-middleware/page.tsx).
+**Safe pattern.** [`proxy.ts`](../proxy.ts) and [`app/examples/proxy-vs-middleware/page.tsx`](../app/examples/proxy-vs-middleware/page.tsx).
 
 ## 8. Custom `webpack` config fails `next build` by default
 
@@ -80,7 +80,7 @@ This troubleshooting reference catalogs 16 upgrade traps and runtime surprises y
 
 **Fix.** Migrate aliases, loaders, and rules to top-level `turbopack` in `next.config.ts`. If you must keep a Webpack plugin temporarily, run `next build --webpack`. If you intentionally want Turbopack to ignore the Webpack hook, pass `next build --turbopack`.
 
-**Safe pattern.** [`apps/next-16/next.config.ts`](../apps/next-16/next.config.ts) and [`apps/next-16/app/examples/tooling/page.tsx`](../apps/next-16/app/examples/tooling/page.tsx).
+**Safe pattern.** [`next.config.ts`](../next.config.ts) and [`app/examples/tooling/page.tsx`](../app/examples/tooling/page.tsx).
 
 ## 9. Sass `~` tilde imports break under Turbopack
 
@@ -127,7 +127,7 @@ export async function AuditProbe() {
 }
 ```
 
-**Safe pattern.** [`apps/next-16/app/examples/after-and-connection/page.tsx`](../apps/next-16/app/examples/after-and-connection/page.tsx) and [`apps/next-16/app/api/after-demo/route.ts`](../apps/next-16/app/api/after-demo/route.ts).
+**Safe pattern.** [`app/examples/after-and-connection/page.tsx`](../app/examples/after-and-connection/page.tsx) and [`app/api/after-demo/route.ts`](../app/api/after-demo/route.ts).
 
 ## 11. `unauthorized()` and `forbidden()` cannot run in the root layout
 
@@ -137,7 +137,7 @@ export async function AuditProbe() {
 
 **Fix.** Enforce authentication and role checks inside nested layouts, pages, Server Components, or Route Handlers instead of the root layout.
 
-**Safe pattern.** [`apps/next-16/app/examples/auth-interrupts/page.tsx`](../apps/next-16/app/examples/auth-interrupts/page.tsx).
+**Safe pattern.** [`app/examples/auth-interrupts/page.tsx`](../app/examples/auth-interrupts/page.tsx).
 
 ## 12. Wrapping `unauthorized()` or `forbidden()` in `try/catch` swallows the interrupt
 
@@ -163,7 +163,7 @@ async function loadSecretDocument(isAllowed: boolean) {
 }
 ```
 
-**Safe pattern.** [`apps/next-16/app/examples/auth-interrupts/page.tsx`](../apps/next-16/app/examples/auth-interrupts/page.tsx).
+**Safe pattern.** [`app/examples/auth-interrupts/page.tsx`](../app/examples/auth-interrupts/page.tsx).
 
 ## 13. Auth interrupts inside `<Suspense>` return HTTP `200` after streaming begins
 
@@ -173,7 +173,7 @@ async function loadSecretDocument(isAllowed: boolean) {
 
 **Fix.** Perform access checks before streaming begins when HTTP status codes matter, such as in a Route Handler or before the `<Suspense>` boundary. Keep `<Suspense>` interrupts only when rendering the boundary UI and `noindex` tag is sufficient.
 
-**Safe pattern.** [`apps/next-16/app/api/auth-check/route.ts`](../apps/next-16/app/api/auth-check/route.ts) and [`apps/next-16/app/examples/auth-interrupts/page.tsx`](../apps/next-16/app/examples/auth-interrupts/page.tsx).
+**Safe pattern.** [`app/api/auth-check/route.ts`](../app/api/auth-check/route.ts) and [`app/examples/auth-interrupts/page.tsx`](../app/examples/auth-interrupts/page.tsx).
 
 ## 14. Stricter `next/image` defaults return HTTP `400` or serve stale assets
 
@@ -231,4 +231,4 @@ export default function DefaultSlot() {
 
 **Fix.** Replace `next lint` with the ESLint CLI using flat config. Replace `serverRuntimeConfig` and `publicRuntimeConfig` with `process.env` and `NEXT_PUBLIC_*` variables. Replace `experimental.ppr`, `experimental.dynamicIO`, and `experimental.useCache` with `cacheComponents: true`. Read geolocation and IP address from your hosting platform headers instead of `NextRequest`.
 
-**Safe pattern.** [`apps/next-16/next.config.ts`](../apps/next-16/next.config.ts) and [`apps/next-16/app/examples/tooling/page.tsx`](../apps/next-16/app/examples/tooling/page.tsx).
+**Safe pattern.** [`next.config.ts`](../next.config.ts) and [`app/examples/tooling/page.tsx`](../app/examples/tooling/page.tsx).
